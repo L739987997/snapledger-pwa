@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#6C5CE7">
+<meta name="application-name" content="SnapLedger">
+<meta name="apple-mobile-web-app-title" content="SnapLedger">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./snapledger.webmanifest">
+<link rel="apple-touch-icon" href="./snapledger-icon-192.svg">
+<title>SnapLedger</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F0F4FF;--card:#fff;--border:#E8EDF5;
+  --text:#1A1F36;--sub:#6B7A99;--muted:#A0ABBE;
+  --pri:#6C5CE7;--pri-l:#EEE9FF;
+  --green:#00C896;--green-l:#E6FBF5;
+  --red:#FF5C72;--red-l:#FFF0F2;
+  --orange:#FF9F43;
+  --r:16px;--r-sm:10px;
+  --shadow:0 2px 16px rgba(108,92,231,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:'Nunito Sans',sans-serif;background:var(--bg);color:var(--text);overscroll-behavior:none}
+::-webkit-scrollbar{display:none}
+input,button,select,textarea{font-family:inherit}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+button{cursor:pointer;border:none;outline:none;background:none}
+input,textarea{outline:none}
+
+/* 主容器 */
+#app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;overflow:hidden}
+.page{display:none;padding-bottom:80px;overflow-y:auto;height:100vh}
+.page.active{display:block}
+
+/* 底部导航 */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 0 6px;gap:3px;border:none;background:none;cursor:pointer;position:relative}
+.nav-btn .nav-icon{font-size:20px;line-height:1;filter:grayscale(1);opacity:.4;transition:all .2s}
+.nav-btn .nav-label{font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.5px}
+.nav-btn.active .nav-icon{filter:none;opacity:1}
+.nav-btn.active .nav-label{color:var(--pri)}
+.nav-btn.active::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--pri);border-radius:2px}
+
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+
+.hero{background:linear-gradient(135deg,var(--pri) 0%,#A855F7 100%);border-radius:0 0 28px 28px;padding:44px 20px 24px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.08)}
+.hero::after{content:"";position:absolute;bottom:-20px;left:-20px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero-label{color:rgba(255,255,255,.7);font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.hero-amount{color:#fff;font-family:'Nunito',sans-serif;font-size:42px;font-weight:900;letter-spacing:-1.5px;margin-bottom:20px}
+.hero-cards{display:flex;gap:12px;position:relative;z-index:1}
+.hero-card{flex:1;background:rgba(255,255,255,.15);border-radius:14px;padding:12px 14px;backdrop-filter:blur(8px)}
+.hero-card-label{color:rgba(255,255,255,.7);font-size:10px;font-weight:700;margin-bottom:4px}
+.hero-card-amount{color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800}
+
+.section-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin:16px 0 10px}
+
+.tx-item{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.tx-item:active{background:#F8F9FF}
+.avatar{border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.tx-name{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-meta{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.tx-amount{font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;flex-shrink:0}
+.income-color{color:var(--green)}
+.expense-color{color:var(--red)}
+
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.cat-chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:50px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:700;color:var(--sub);transition:all .15s}
+.cat-chip.sel{border-color:currentColor}
+
+.field{padding:12px 16px;display:flex;align-items:center;gap:10px}
+.field input{flex:1;border:none;font-size:14px;color:var(--text);background:none}
+.field input::placeholder{color:var(--muted)}
+.field-label{font-size:12px;color:var(--sub);font-weight:600;flex-shrink:0}
+
+.save-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--pri),#A855F7);color:#fff;border-radius:var(--r);font-size:16px;font-weight:800;font-family:'Nunito',sans-serif;box-shadow:0 6px 20px rgba(108,92,231,.4);transition:opacity .15s}
+.save-btn:active{opacity:.85}
+
+.ocr-btns{display:flex;gap:10px;margin-bottom:10px}
+.ocr-btn{flex:1;padding:12px 0;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;justify-content:center;gap:6px}
+.ocr-photo-wrap{border-radius:var(--r);overflow:hidden;position:relative;margin-bottom:10px;cursor:pointer}
+.ocr-photo-wrap img{width:100%;height:auto;display:block}
+.ocr-badge{position:absolute;bottom:8px;left:8px;color:#fff;border-radius:50px;padding:3px 10px;font-size:10px;font-weight:700}
+.ocr-close{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ocr-progress-bar{height:4px;background:#EEE9FF;border-radius:2px;overflow:hidden;margin-bottom:4px}
+.ocr-progress-fill{height:100%;background:linear-gradient(90deg,var(--pri),#A855F7);border-radius:2px;transition:width .4s}
+.ocr-hint{font-size:10px;color:var(--muted);text-align:center;margin-bottom:10px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:flex-end;backdrop-filter:blur(2px)}
+.modal-sheet{width:100%;max-width:430px;margin:0 auto;background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 44px;max-height:88vh;overflow-y:auto;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px}
+
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:50px;font-size:13px;font-weight:700;color:#fff;box-shadow:0 8px 32px rgba(108,92,231,.18);z-index:999;white-space:nowrap;animation:pop .3s ease;pointer-events:none}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) scale(.8)}to{opacity:1;transform:translateX(-50%) scale(1)}}
+
+.empty{text-align:center;padding:52px 20px;color:var(--muted)}
+.empty-icon{font-size:52px;margin-bottom:12px}
+.empty-text{font-size:14px;font-weight:600;line-height:1.7;white-space:pre-line}
+
+.input-group { margin-bottom: 16px; }
+.input-label { font-size: 11px; font-weight: 700; color: var(--sub); letter-spacing: 0.5px; margin-bottom: 6px; }
+.input-field { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: var(--r-sm); font-size: 14px; color: var(--text); background: var(--card); }
+.input-field:focus { border-color: var(--pri); outline: none; }
+.select-field { border:none;font-size:14px;color:var(--text);background:none;flex:1;min-width:0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="page active" id="page-home"></div>
+  <div class="page" id="page-add"></div>
+  <div class="page" id="page-stats"></div>
+  <div class="page" id="page-settings"></div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <span class="nav-icon">🏠</span><span class="nav-label" data-i18n="navHome">首页</span>
+    </button>
+    <button class="nav-btn" data-tab="add" onclick="switchTab('add')">
+      <span class="nav-icon">📝</span><span class="nav-label" data-i18n="navAdd">添加</span>
+    </button>
+    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+      <span class="nav-icon">📊</span><span class="nav-label" data-i18n="navStats">统计</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <span class="nav-icon">⚙️</span><span class="nav-label" data-i18n="navSettings">设置</span>
+    </button>
+  </nav>
+</div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script>
+// ========== 常量 ==========
+const CURRENCIES = [
+  {code:"CNY",sym:"¥",flag:"🇨🇳",name:"人民币"},
+  {code:"CAD",sym:"C$",flag:"🇨🇦",name:"加币"},
+  {code:"USD",sym:"$",flag:"🇺🇸",name:"美元"},
+  {code:"EUR",sym:"€",flag:"🇪🇺",name:"欧元"},
+  {code:"GBP",sym:"£",flag:"🇬🇧",name:"英镑"},
+  {code:"JPY",sym:"¥",flag:"🇯🇵",name:"日元"},
+  {code:"KRW",sym:"₩",flag:"🇰🇷",name:"韩元"},
+  {code:"HKD",sym:"HK$",flag:"🇭🇰",name:"港元"},
+];
+const LANGS = [
+  {code:"zh-CN",label:"简体中文"},
+  {code:"zh-TW",label:"繁體中文"},
+  {code:"ja",label:"日本語"},
+  {code:"ko",label:"한국어"},
+  {code:"en",label:"English"},
+];
+const I18N = {
+  "zh-CN": {
+    navHome:"首页",navStats:"统计",navAdd:"添加",navSettings:"设置",
+    totalBalance:"总余额",income:"收入",expense:"支出",recentTransactions:"最近交易",thisMonth:"本月",
+    emptyRecords:"还没有记录<br>点下方 添加 开始记账",addHint:"0.00",amountHelp:"可用空格或逗号分隔多个金额",photo:"拍照",album:"相册",
+    category:"分类",notePlaceholder:"添加备注…",date:"日期",save:"保存",settings:"设置",exportBackup:"导出数据备份",
+    importBackup:"导入备份文件",exportCSV:"导出 CSV",importCSV:"导入 CSV",currency:"货币",language:"语言",myCards:"我的卡",addCard:"+ 添加",
+    noCards:"暂无卡，点击添加",creditCard:"信用卡",debitCard:"借记卡",clearAll:"清除所有数据",
+    localOnly:"数据仅存储在本地 · 定期导出备份",needCardInfo:"请至少填写名称或卡号",cardAdd:"添加卡",cardEdit:"编辑卡",type:"类型",
+    cardName:"卡名称",cardNamePh:"如：招行Visa",cardNumber:"卡号",cardNumberPh:"填写卡号四位数或任意数即可",cardBalance:"余额",cardBalancePh:"当前余额",account:"账户",cash:"现金",remark:"备注",
+    remarkPh:"如：账单日5号",deleteCard:"删除卡",deleteRecord:"删除记录",deleteCardConfirm:"确定删除这张卡吗？",
+    deleteRecordConfirm:"确定删除这条记录吗？",clearConfirm:"确定删除所有记录？",needAmount:"请输入金额",
+    invalidAmount:"无效金额: {value}",needValidAmount:"请输入有效金额",saved:"已保存",savedCount:"✅ 已保存{count}笔",
+    savedCard:"卡已保存",deletedCard:"卡已删除",deleted:"已删除",backupTitle:"SnapLedger备份",
+    saveToFiles:"✅ 请选「存储到文件」",downloaded:"✅ 已下载",importConfirm:"导入{count}条记录，当前数据将被覆盖。确定吗？",
+    imported:"✅ 已导入{count}条",importCSVConfirm:"导入 CSV 中的 {count} 条记录，当前交易记录将被覆盖。确定吗？",importedCSV:"✅ 已导入 CSV：{count} 条",invalid:"❌ 无效",parseFailed:"❌ 解析失败",ocrLoading:"⏳ 加载识别引擎…",
+    ocrAnalyzing:"🔍 正在分析图片…",ocrDone:"✅ 识别完成",ocrNoAmount:"⚠️ 未识别到金额",ocrRaw:"OCR 识别原文：",
+    noOcr:"无识别结果",manualAmount:"手动输入金额",ocrFailed:"识别失败：",ocrFound:"📸 识别到 {count} 笔记录",
+    saveAll:"✅ 全部保存",cancel:"取消",spendingCategory:"支出分类",sevenDayTrend:"7天趋势"
+  },
+  "zh-TW": {
+    navHome:"首頁",navStats:"統計",navAdd:"新增",navSettings:"設定",
+    totalBalance:"總餘額",income:"收入",expense:"支出",recentTransactions:"最近交易",thisMonth:"本月",
+    emptyRecords:"還沒有記錄<br>點下方 新增 開始記帳",addHint:"0.00",amountHelp:"可用空格或逗號分隔多個金額",photo:"拍照",album:"相簿",
+    category:"分類",notePlaceholder:"新增備註…",date:"日期",save:"儲存",settings:"設定",exportBackup:"匯出資料備份",
+    importBackup:"匯入備份檔",exportCSV:"匯出 CSV",importCSV:"匯入 CSV",currency:"貨幣",language:"語言",myCards:"我的卡",addCard:"+ 新增",
+    noCards:"暫無卡，點擊新增",creditCard:"信用卡",debitCard:"金融卡",clearAll:"清除所有資料",
+    localOnly:"資料僅儲存在本機 · 請定期匯出備份",needCardInfo:"請至少填寫名稱或卡號",cardAdd:"新增卡",cardEdit:"編輯卡",type:"類型",
+    cardName:"卡名稱",cardNamePh:"如：招商 Visa",cardNumber:"卡號",cardNumberPh:"填寫卡號四位數或任意數即可",cardBalance:"餘額",cardBalancePh:"目前餘額",account:"帳戶",cash:"現金",remark:"備註",
+    remarkPh:"如：帳單日 5 號",deleteCard:"刪除卡",deleteRecord:"刪除記錄",deleteCardConfirm:"確定刪除這張卡嗎？",
+    deleteRecordConfirm:"確定刪除這筆記錄嗎？",clearConfirm:"確定刪除所有記錄？",needAmount:"請輸入金額",
+    invalidAmount:"無效金額: {value}",needValidAmount:"請輸入有效金額",saved:"已儲存",savedCount:"✅ 已儲存 {count} 筆",
+    savedCard:"卡已儲存",deletedCard:"卡已刪除",deleted:"已刪除",backupTitle:"SnapLedger 備份",
+    saveToFiles:"✅ 請選「儲存到檔案」",downloaded:"✅ 已下載",importConfirm:"匯入 {count} 筆記錄，目前資料將被覆蓋。確定嗎？",
+    imported:"✅ 已匯入 {count} 筆",importCSVConfirm:"匯入 CSV 中的 {count} 筆記錄，目前交易記錄將被覆蓋。確定嗎？",importedCSV:"✅ 已匯入 CSV：{count} 筆",invalid:"❌ 無效",parseFailed:"❌ 解析失敗",ocrLoading:"⏳ 載入辨識引擎…",
+    ocrAnalyzing:"🔍 正在分析圖片…",ocrDone:"✅ 辨識完成",ocrNoAmount:"⚠️ 未辨識到金額",ocrRaw:"OCR 辨識原文：",
+    noOcr:"無辨識結果",manualAmount:"手動輸入金額",ocrFailed:"辨識失敗：",ocrFound:"📸 辨識到 {count} 筆記錄",
+    saveAll:"✅ 全部儲存",cancel:"取消",spendingCategory:"支出分類",sevenDayTrend:"7 天趨勢"
+  },
+  ja: {
+    navHome:"ホーム",navStats:"統計",navAdd:"追加",navSettings:"設定",
+    totalBalance:"総残高",income:"収入",expense:"支出",recentTransactions:"最近の取引",thisMonth:"今月",
+    emptyRecords:"記録はまだありません<br>下の 追加 から記帳を始めましょう",addHint:"0.00",amountHelp:"複数の金額はスペースまたはカンマで区切れます",photo:"撮影",album:"アルバム",
+    category:"カテゴリ",notePlaceholder:"メモを追加…",date:"日付",save:"保存",settings:"設定",exportBackup:"データをバックアップ",
+    importBackup:"バックアップを読み込む",exportCSV:"CSV を書き出す",importCSV:"CSV を読み込む",currency:"通貨",language:"言語",myCards:"マイカード",addCard:"+ 追加",
+    noCards:"カードはありません。追加してください",creditCard:"クレジットカード",debitCard:"デビットカード",clearAll:"すべてのデータを削除",
+    localOnly:"データはこの端末のみに保存されます · 定期的にバックアップしてください",needCardInfo:"名前またはカード番号を入力してください",cardAdd:"カードを追加",cardEdit:"カードを編集",type:"種類",
+    cardName:"カード名",cardNamePh:"例：Visa",cardNumber:"カード番号",cardNumberPh:"下4桁または任意の数字でOK",cardBalance:"残高",cardBalancePh:"現在の残高",account:"口座",cash:"現金",remark:"メモ",
+    remarkPh:"例：締め日 5日",deleteCard:"カードを削除",deleteRecord:"記録を削除",deleteCardConfirm:"このカードを削除しますか？",
+    deleteRecordConfirm:"この記録を削除しますか？",clearConfirm:"すべての記録を削除しますか？",needAmount:"金額を入力してください",
+    invalidAmount:"無効な金額: {value}",needValidAmount:"有効な金額を入力してください",saved:"保存しました",savedCount:"✅ {count} 件保存しました",
+    savedCard:"カードを保存しました",deletedCard:"カードを削除しました",deleted:"削除しました",backupTitle:"SnapLedger バックアップ",
+    saveToFiles:"✅ 「ファイルに保存」を選択してください",downloaded:"✅ ダウンロードしました",importConfirm:"{count} 件を読み込みます。現在のデータは上書きされます。よろしいですか？",
+    imported:"✅ {count} 件読み込みました",importCSVConfirm:"CSV の {count} 件を読み込みます。現在の取引記録は上書きされます。よろしいですか？",importedCSV:"✅ CSV を {count} 件読み込みました",invalid:"❌ 無効です",parseFailed:"❌ 解析に失敗しました",ocrLoading:"⏳ 認識エンジンを読み込み中…",
+    ocrAnalyzing:"🔍 画像を分析中…",ocrDone:"✅ 認識完了",ocrNoAmount:"⚠️ 金額を認識できませんでした",ocrRaw:"OCR 認識テキスト：",
+    noOcr:"認識結果なし",manualAmount:"手動で金額を入力",ocrFailed:"認識に失敗しました：",ocrFound:"📸 {count} 件の記録を認識しました",
+    saveAll:"✅ すべて保存",cancel:"キャンセル",spendingCategory:"支出カテゴリ",sevenDayTrend:"7日間の推移"
+  },
+  ko: {
+    navHome:"홈",navStats:"통계",navAdd:"추가",navSettings:"설정",
+    totalBalance:"총 잔액",income:"수입",expense:"지출",recentTransactions:"최근 거래",thisMonth:"이번 달",
+    emptyRecords:"아직 기록이 없습니다<br>아래 추가 버튼으로 가계부를 시작하세요",addHint:"0.00",amountHelp:"여러 금액은 공백이나 쉼표로 구분할 수 있습니다",photo:"촬영",album:"앨범",
+    category:"분류",notePlaceholder:"메모 추가…",date:"날짜",save:"저장",settings:"설정",exportBackup:"데이터 백업 내보내기",
+    importBackup:"백업 파일 가져오기",exportCSV:"CSV 내보내기",importCSV:"CSV 가져오기",currency:"통화",language:"언어",myCards:"내 카드",addCard:"+ 추가",
+    noCards:"카드가 없습니다. 추가를 눌러주세요",creditCard:"신용카드",debitCard:"체크카드",clearAll:"모든 데이터 지우기",
+    localOnly:"데이터는 이 기기에만 저장됩니다 · 정기적으로 백업하세요",needCardInfo:"이름 또는 카드 번호를 입력하세요",cardAdd:"카드 추가",cardEdit:"카드 편집",type:"유형",
+    cardName:"카드 이름",cardNamePh:"예: Visa",cardNumber:"카드 번호",cardNumberPh:"카드번호 4자리 또는 임의 숫자 입력 가능",cardBalance:"잔액",cardBalancePh:"현재 잔액",account:"계좌",cash:"현금",remark:"메모",
+    remarkPh:"예: 결제일 5일",deleteCard:"카드 삭제",deleteRecord:"기록 삭제",deleteCardConfirm:"이 카드를 삭제할까요?",
+    deleteRecordConfirm:"이 기록을 삭제할까요?",clearConfirm:"모든 기록을 삭제할까요?",needAmount:"금액을 입력하세요",
+    invalidAmount:"잘못된 금액: {value}",needValidAmount:"올바른 금액을 입력하세요",saved:"저장됨",savedCount:"✅ {count}건 저장됨",
+    savedCard:"카드가 저장되었습니다",deletedCard:"카드가 삭제되었습니다",deleted:"삭제됨",backupTitle:"SnapLedger 백업",
+    saveToFiles:"✅ '파일에 저장'을 선택하세요",downloaded:"✅ 다운로드됨",importConfirm:"{count}건을 가져오면 현재 데이터가 덮어쓰기 됩니다. 계속할까요?",
+    imported:"✅ {count}건 가져옴",importCSVConfirm:"CSV의 {count}건을 가져오면 현재 거래 기록이 덮어쓰기 됩니다. 계속할까요?",importedCSV:"✅ CSV {count}건 가져옴",invalid:"❌ 유효하지 않음",parseFailed:"❌ 분석 실패",ocrLoading:"⏳ 인식 엔진 불러오는 중…",
+    ocrAnalyzing:"🔍 이미지 분석 중…",ocrDone:"✅ 인식 완료",ocrNoAmount:"⚠️ 금액을 찾지 못했습니다",ocrRaw:"OCR 인식 원문:",
+    noOcr:"인식 결과 없음",manualAmount:"금액 직접 입력",ocrFailed:"인식 실패:",ocrFound:"📸 {count}건의 기록을 찾았습니다",
+    saveAll:"✅ 모두 저장",cancel:"취소",spendingCategory:"지출 분류",sevenDayTrend:"7일 추이"
+  },
+  en: {
+    navHome:"Home",navStats:"Stats",navAdd:"Add",navSettings:"Settings",
+    totalBalance:"Total balance",income:"Income",expense:"Expense",recentTransactions:"Recent transactions",thisMonth:"This month",
+    emptyRecords:"No records yet<br>Tap Add below to start",addHint:"0.00",amountHelp:"Separate multiple amounts with spaces or commas",photo:"Camera",album:"Album",
+    category:"Category",notePlaceholder:"Add note…",date:"Date",save:"Save",settings:"Settings",exportBackup:"Export backup",
+    importBackup:"Import backup file",exportCSV:"Export CSV",importCSV:"Import CSV",currency:"Currency",language:"Language",myCards:"My Cards",addCard:"+ Add",
+    noCards:"No cards yet. Tap Add",creditCard:"Credit card",debitCard:"Debit card",clearAll:"Clear all data",
+    localOnly:"Data is stored locally · Export backups regularly",needCardInfo:"Enter at least a name or card number",cardAdd:"Add card",cardEdit:"Edit card",type:"Type",
+    cardName:"Card name",cardNamePh:"e.g. Visa",cardNumber:"Card number",cardNumberPh:"Last 4 digits or any number is fine",cardBalance:"Balance",cardBalancePh:"Current balance",account:"Account",cash:"Cash",remark:"Note",
+    remarkPh:"e.g. bill day 5",deleteCard:"Delete card",deleteRecord:"Delete record",deleteCardConfirm:"Delete this card?",
+    deleteRecordConfirm:"Delete this record?",clearConfirm:"Delete all records?",needAmount:"Please enter an amount",
+    invalidAmount:"Invalid amount: {value}",needValidAmount:"Please enter a valid amount",saved:"Saved",savedCount:"✅ Saved {count}",
+    savedCard:"Card saved",deletedCard:"Card deleted",deleted:"Deleted",backupTitle:"SnapLedger backup",
+    saveToFiles:"✅ Choose Save to Files",downloaded:"✅ Downloaded",importConfirm:"Import {count} records? Current data will be overwritten.",
+    imported:"✅ Imported {count}",importCSVConfirm:"Import {count} CSV records? Current transactions will be overwritten.",importedCSV:"✅ Imported CSV: {count}",invalid:"❌ Invalid",parseFailed:"❌ Parse failed",ocrLoading:"⏳ Loading OCR engine…",
+    ocrAnalyzing:"🔍 Analyzing image…",ocrDone:"✅ Recognition complete",ocrNoAmount:"⚠️ No amount found",ocrRaw:"OCR raw text:",
+    noOcr:"No OCR result",manualAmount:"Enter amount manually",ocrFailed:"Recognition failed: ",ocrFound:"📸 Found {count} records",
+    saveAll:"✅ Save all",cancel:"Cancel",spendingCategory:"Spending by category",sevenDayTrend:"7-day trend"
+  }
+};
+const DEF_CATS = {
+  expense: [
+    {id:"food",e:"🍜",c:"#FF6B6B"},{id:"transit",e:"🚇",c:"#4ECDC4"},
+    {id:"shop",e:"🛍",c:"#A78BFA"},{id:"home",e:"🏠",c:"#FBBF24"},
+    {id:"fun",e:"🎮",c:"#F472B6"},{id:"health",e:"💊",c:"#34D399"},
+    {id:"edu",e:"📚",c:"#60A5FA"},{id:"other",e:"💸",c:"#94A3B8"}
+  ],
+  income: [
+    {id:"salary",e:"💼",c:"#10B981"},{id:"invest",e:"📈",c:"#06B6D4"},
+    {id:"gift",e:"🎁",c:"#F43F5E"},{id:"other",e:"💰",c:"#8B5CF6"}
+  ]
+};
+
+// ========== 全局状态 ==========
+let records = [], cats = JSON.parse(JSON.stringify(DEF_CATS)), budgets = {}, cards = [], settings = { currency: "CAD", language: "zh-CN" };
+let addState = { type: "expense", amount: "", category: "food", note: "", date: new Date().toISOString().slice(0,10), accountId: "cash", photo: null, ocrText: "", scanning: false, scanPct: 0 };
+
+function lang(){ return I18N[settings.language] ? settings.language : (settings.language==="zh" ? "zh-CN" : "zh-CN"); }
+function t(key, vars={}){ return (I18N[lang()][key]||I18N["zh-CN"][key]||key).replace(/\{(\w+)\}/g,(_,k)=>vars[k]??""); }
+function applyLanguage(){
+  const l=lang();
+  document.documentElement.lang=l;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ el.textContent=t(el.dataset.i18n); });
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function cur(){ return CURRENCIES.find(c=>c.code===settings.currency)||CURRENCIES[0]; }
+function fmt(n){ const c=cur(); const nd=["JPY","KRW"].includes(c.code); return c.sym+(nd?Math.round(n):Number(n||0).toFixed(2)); }
+function getCat(type,id){ return (cats[type]||[]).find(c=>c.id===id)||{id:"other",e:"💸",c:"#94A3B8"}; }
+function thisMonth(){ const now=new Date(); return records.filter(r=>{const d=new Date(r.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}); }
+function fmtDate(iso){ const d=new Date(iso),now=new Date(),diff=now-d; if(diff<86400000&&d.getDate()===now.getDate())return`今天 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; if(diff<172800000)return"昨天"; return`${d.getMonth()+1}月${d.getDate()}日`; }
+function cardDigits(card){ return card&&card.number ? card.number.slice(-4) : ""; }
+function cardLabel(card){ const digits=cardDigits(card); return card ? `${card.name||t('creditCard')}${digits?' **** '+digits:''}` : t('cash'); }
+function validAccountId(id){ return id&&id!=="cash"&&cards.some(c=>c.id===id) ? id : "cash"; }
+function recordAccountId(r){ return validAccountId(r.accountId); }
+function accountLabel(id){ return id==="cash" ? t('cash') : cardLabel(cards.find(c=>c.id===id)); }
+function accountOptions(selected="cash"){
+  const sel=validAccountId(selected);
+  return [`<option value="cash" ${sel==="cash"?'selected':''}>💵 ${t('cash')}</option>`]
+    .concat(cards.map(card=>`<option value="${card.id}" ${sel===card.id?'selected':''}>💳 ${cardLabel(card)}</option>`)).join('');
+}
+function calcBalances(){
+  const balances={cash:0};
+  cards.forEach(card=>{ balances[card.id]=parseFloat(card.balance)||0; });
+  records.forEach(r=>{
+    const id=recordAccountId(r);
+    const delta=(r.type==="income"?1:-1)*(parseFloat(r.amount)||0);
+    balances[id]=(balances[id]||0)+delta;
+  });
+  return balances;
+}
+
+function save(){ localStorage.setItem('sl3',JSON.stringify({records,cats,budgets,cards,settings})); }
+function load(){ const r=localStorage.getItem('sl3'); if(r){ const d=JSON.parse(r); records=d.records||[]; cats=d.cats||DEF_CATS; budgets=d.budgets||{}; cards=(d.cards||[]).map(card=>({...card,balance:parseFloat(card.balance)||0})); records.forEach(rec=>{rec.accountId=validAccountId(rec.accountId);}); settings={currency:"CAD",language:"zh-CN",...(d.settings||{})}; if(settings.language==="zh")settings.language="zh-CN"; } }
+
+// 导出/导入
+function exportData(){
+  const json=JSON.stringify({records,cats,budgets,cards,settings,exportedAt:new Date().toISOString()},null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  const file=new File([blob],`snapledger_${new Date().toISOString().slice(0,10)}.json`,{type:"application/json"});
+  if(navigator.share&&navigator.canShare({files:[file]})){ navigator.share({files:[file],title:t('backupTitle')}).then(()=>toast(t('saveToFiles'))).catch(()=>fallbackExport(blob)); }
+  else fallbackExport(blob);
+}
+function fallbackExport(blob){ const u=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=u; a.download=`snapledger_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u); toast(t('downloaded')); }
+function importData(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json"; inp.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{ try{ const d=JSON.parse(ev.target.result); if(d.records){ if(confirm(t('importConfirm',{count:d.records.length}))){ records=d.records; if(d.cats)cats=d.cats; if(d.budgets)budgets=d.budgets; if(d.cards)cards=d.cards; if(d.settings)settings={...settings,...d.settings}; if(settings.language==="zh")settings.language="zh-CN"; save(); toast(t('imported',{count:d.records.length})); renderHome(); } } else toast(t('invalid'),true); }catch{toast(t('parseFailed'),true);} }; r.readAsText(f); inp.remove(); }; inp.click();
+}
+function csvCell(value){ const s=String(value??""); return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; }
+function parseCSV(text){
+  const rows=[]; let row=[], cell="", quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i], next=text[i+1];
+    if(quoted){
+      if(ch==='"'&&next==='"'){ cell+='"'; i++; }
+      else if(ch==='"') quoted=false;
+      else cell+=ch;
+    }else if(ch==='"') quoted=true;
+    else if(ch===','){ row.push(cell); cell=""; }
+    else if(ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else if(ch!=='\r') cell+=ch;
+  }
+  row.push(cell); if(row.some(v=>v!=="")) rows.push(row);
+  return rows;
+}
+function exportCSV(){
+  const headers=["id","type","amount","category","note","date","accountId","account","photo"];
+  const lines=[headers.join(",")];
+  records.forEach(r=>{
+    const acc=recordAccountId(r);
+    lines.push(headers.map(h=>csvCell(h==="account"?accountLabel(acc):(h==="accountId"?acc:r[h]))).join(","));
+  });
+  const bom="\uFEFF";
+  const blob=new Blob([bom+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const u=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=u; a.download=`snapledger_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u); toast(t('downloaded'));
+}
+function importCSV(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".csv,text/csv";
+  inp.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{
+    try{
+      const rows=parseCSV(String(ev.target.result||"")); if(rows.length<2){toast(t('invalid'),true);return;}
+      const headers=rows[0].map(h=>h.trim().replace(/^\uFEFF/,""));
+      const nextRecords=rows.slice(1).map(cols=>{
+        const o={}; headers.forEach((h,i)=>o[h]=cols[i]??"");
+        const amount=parseFloat(o.amount);
+        if(!amount||amount<=0)return null;
+        return {
+          id:o.id||uid(),
+          type:o.type==="income"?"income":"expense",
+          amount,
+          category:o.category||"other",
+          note:o.note||"",
+          date:o.date?new Date(o.date).toISOString():new Date().toISOString(),
+          accountId:validAccountId(o.accountId),
+          photo:o.photo||null
+        };
+      }).filter(Boolean);
+      if(!nextRecords.length){toast(t('invalid'),true);return;}
+      if(confirm(t('importCSVConfirm',{count:nextRecords.length}))){
+        records=nextRecords; save(); renderHome(); renderSettings(); toast(t('importedCSV',{count:nextRecords.length}));
+      }
+    }catch{toast(t('parseFailed'),true);}
+  }; r.readAsText(f); inp.remove(); }; inp.click();
+}
+
+// ========== OCR 引擎（优化版）==========
+let tWorker=null,tReady=false;
+
+function preprocessImg(dataUrl, isBankStatement = false){
+  return new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const scale = isBankStatement ? 1.5 : 2.5;
+        const cv=document.createElement("canvas");
+        cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+        const ctx=cv.getContext("2d");
+        ctx.filter = isBankStatement ? "grayscale(1) contrast(2.0)" : "grayscale(1) contrast(3.0) brightness(1.1)";
+        ctx.drawImage(img,0,0,cv.width,cv.height);
+        const imgData=ctx.getImageData(0,0,cv.width,cv.height);
+        const d=imgData.data;
+        const threshold = isBankStatement ? 160 : 140;
+        for(let i=0;i<d.length;i+=4){ const v=(d[i]+d[i+1]+d[i+2])/3>threshold?255:0; d[i]=d[i+1]=d[i+2]=v; }
+        ctx.putImageData(imgData,0,0);
+        resolve(cv.toDataURL("image/png",1.0));
+      }catch{resolve(dataUrl);}
+    };
+    img.onerror=()=>resolve(dataUrl);
+    img.src=dataUrl;
+  });
+}
+
+function extractAllAmounts(text){
+  if(!text) return [];
+  const found=new Set();
+  const patterns=[
+    /[C$¥€£]?\s*(\d{1,6}\.\d{2})/g,
+    /[C$¥€£]\s*(\d+\.?\d*)/g,
+    /(\d+\.\d{2})/g,
+    /合计[：:]\s*(\d+\.?\d*)/g,
+    /Total[：:\s]*(\d+\.?\d*)/gi,
+    /(\d{1,3}(?:,\d{3})*\.\d{2})/g,
+    /(\d+\.\d{2})\s*[C$]/g,
+  ];
+  for(const p of patterns){
+    for(const m of text.matchAll(p)){
+      let val=m[1]||m[0];
+      if(val){
+        val=val.replace(/[C$¥€£，,]/g,'').trim();
+        const num=parseFloat(val);
+        if(num>0.01&&num<999999) found.add(num);
+      }
+    }
+  }
+  return [...found].sort((a,b)=>b-a);
+}
+
+// 银行流水专用解析
+function parseBankStatement(text){
+  const lines = text.split('\n');
+  const results = [];
+  for (const line of lines) {
+    const amountMatch = line.match(/([-+]?\s*[¥$€£]?\s*(\d{1,3}(?:,\d{3})*\.\d{2})\s*)/);
+    if (!amountMatch) continue;
+    const amount = parseFloat(amountMatch[2].replace(/,/g, ''));
+    if (Math.abs(amount) < 0.01) continue;
+    const dateMatch = line.match(/(\d{4}-\d{2}-\d{2})/);
+    const date = dateMatch ? dateMatch[0] : '';
+    const type = amount < 0 ? 'expense' : 'income';
+    results.push({
+      amount: Math.abs(amount),
+      type,
+      date,
+      raw: line
+    });
+  }
+  return results;
+}
+
+async function runOCR(dataUrl, onProg){
+  if(!window.Tesseract){
+    await new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+  }
+  onProg(8);
+  // 先用正常模式预处理，后续在handleOCR中判断是否银行流水
+  const processed = await preprocessImg(dataUrl, false);
+  onProg(12);
+  if(!tWorker||!tReady){
+    tReady=false;
+    const w=await Tesseract.createWorker("eng",1,{
+      logger:m=>{
+        if(m.status==="loading tesseract core") { onProg(15); renderAdd(); }
+        else if(m.status==="loading language traineddata") { onProg(30); renderAdd(); }
+        else if(m.status==="initializing api") { onProg(50); renderAdd(); }
+        else if(m.status==="recognizing text") { onProg(50+Math.round((m.progress||0)*45)); renderAdd(); }
+      },
+    });
+    await w.setParameters({ tessedit_char_whitelist: "0123456789.$€£C$,.TotalAmount-:", tessedit_pageseg_mode: "6" });
+    tWorker=w; tReady=true;
+  }
+  const{data:{text}}=await tWorker.recognize(processed);
+  onProg(100);
+  return { rawText: (text||"").trim(), engine: "tesseract" };
+}
+
+// ========== 页面导航 ==========
+function switchTab(tab){
+  applyLanguage();
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+tab).classList.add("active");
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  const btn=document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+  if(btn)btn.classList.add("active");
+  if(tab==="home")renderHome(); else if(tab==="add")renderAdd(); else if(tab==="stats")renderStats(); else if(tab==="settings")renderSettings();
+}
+
+// ========== 首页 ==========
+function renderHome(){
+  const page=document.getElementById("page-home"); const month=thisMonth();
+  const inc=month.filter(r=>r.type==="income").reduce((s,r)=>s+r.amount,0);
+  const exp=month.filter(r=>r.type==="expense").reduce((s,r)=>s+r.amount,0);
+  const balances=calcBalances();
+  const total=Object.values(balances).reduce((s,v)=>s+v,0);
+  const balanceItems=[{id:"cash",label:t('cash'),icon:"💵",amount:balances.cash||0}].concat(cards.map(card=>({id:card.id,label:cardLabel(card),icon:"💳",amount:balances[card.id]||0})));
+  const balanceHtml=balanceItems.map(item=>`<div style="background:rgba(255,255,255,.13);border-radius:12px;padding:8px 10px;min-width:calc(50% - 5px);flex:1;"><div style="color:rgba(255,255,255,.72);font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.icon} ${item.label}</div><div style="color:#fff;font-family:Nunito;font-weight:900;font-size:14px;margin-top:2px;">${fmt(item.amount)}</div></div>`).join('');
+  const sorted=[...records].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,40);
+  let html=`<div class="hero"><div class="hero-label">${t('totalBalance')}</div><div class="hero-amount">${fmt(total)}</div><div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;position:relative;z-index:1;">${balanceHtml}</div><div class="hero-cards"><div class="hero-card"><div class="hero-card-label">↑ ${t('income')}</div><div class="hero-card-amount">${fmt(inc)}</div></div><div class="hero-card"><div class="hero-card-label">↓ ${t('expense')}</div><div class="hero-card-amount">${fmt(exp)}</div></div></div></div><div style="padding:16px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div style="font-size:16px;font-weight:800;font-family:Nunito;color:var(--text)">${t('recentTransactions')}</div><div style="font-size:12px;color:var(--muted)">${t('thisMonth')}</div></div>`;
+  if(!sorted.length) html+=`<div class="empty"><div class="empty-icon">🧾</div><div class="empty-text">${t('emptyRecords')}</div></div>`;
+  else{ html+=`<div class="card">`; sorted.forEach((r,i)=>{ const cat=getCat(r.type,r.category); const isInc=r.type==="income"; const acc=recordAccountId(r); html+=`<div class="tx-item" onclick="showDetail('${r.id}')" style="border-bottom:${i<sorted.length-1?'1px solid var(--border)':'none'}"><div class="avatar" style="width:44px;height:44px;background:${cat.c}18;font-size:22px;">${cat.e}</div><div style="flex:1;min-width:0;"><div class="tx-name">${r.note||cat.e}</div><div class="tx-meta"><span>${fmtDate(r.date)}</span><span>${accountLabel(acc)}</span><span class="pill" style="background:${cat.c}18;color:${cat.c}">${cat.id}</span></div></div><div class="tx-amount ${isInc?'income-color':'expense-color'}">${isInc?'+':'-'}${fmt(r.amount)}</div></div>`; }); html+=`</div>`; }
+  html+=`</div>`; page.innerHTML=html;
+}
+
+// ========== 添加页 ==========
+function renderAdd(){
+  const page=document.getElementById("page-add"); const c=cur(); const typeCats=cats[addState.type]||[];
+  page.innerHTML=`<div class="hero"><div style="display:flex;background:rgba(255,255,255,.15);border-radius:50px;padding:4px;margin-bottom:20px;"><button onclick="setAddType('expense')" style="flex:1;padding:9px 0;border-radius:50px;border:none;background:${addState.type==='expense'?'#fff':'none'};color:${addState.type==='expense'?'var(--pri)':'rgba(255,255,255,.8)'};font-weight:800;font-family:inherit;">${t('expense')}</button><button onclick="setAddType('income')" style="flex:1;padding:9px 0;border-radius:50px;border:none;background:${addState.type==='income'?'#fff':'none'};color:${addState.type==='income'?'var(--pri)':'rgba(255,255,255,.8)'};font-weight:800;font-family:inherit;">${t('income')}</button></div><div style="display:flex;align-items:center;gap:8px;"><span style="font-size:32px;color:rgba(255,255,255,.7);font-family:Nunito;font-weight:900;">${c.sym}</span><input id="amountInput" type="text" inputmode="decimal" placeholder="${t('addHint')}" value="${addState.amount}" oninput="addState.amount=this.value" style="flex:1;min-width:0;font-size:32px;font-family:Nunito;font-weight:900;background:none;border:none;outline:none;color:#fff;caret-color:#fff;"></div><div style="margin-top:8px;margin-left:44px;color:rgba(255,255,255,.72);font-size:11px;font-weight:700;">${t('amountHelp')}</div></div><div style="padding:16px 16px 20px;"><div class="ocr-btns"><button class="ocr-btn" onclick="document.getElementById('camInput').click()">📷 ${t('photo')}</button><button class="ocr-btn" onclick="document.getElementById('fileInput').click()">🖼 ${t('album')}</button></div><input id="camInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleOCR(event)"><input id="fileInput" type="file" accept="image/*" style="display:none;" onchange="handleOCR(event)">${addState.photo?`<div class="ocr-photo-wrap" onclick="showImageFullscreen('${addState.photo}')"><img src="${addState.photo}"><button class="ocr-close" onclick="event.stopPropagation();addState.photo=null;renderAdd()">✕</button></div>`:''}${addState.scanning?`<div class="ocr-progress-bar"><div class="ocr-progress-fill" style="width:${addState.scanPct}%"></div></div><div class="ocr-hint">${addState.scanPct<30?t('ocrLoading'):addState.scanPct<80?t('ocrAnalyzing'):t('ocrDone')}</div>`:''}<div class="section-title">${t('category')}</div><div class="cat-chips">${typeCats.map(cat=>`<div class="cat-chip${addState.category===cat.id?' sel':''}" style="color:${addState.category===cat.id?cat.c:'var(--sub)'};border-color:${addState.category===cat.id?cat.c:'var(--border)'};background:${addState.category===cat.id?cat.c+'15':'#fff'}" onclick="addState.category='${cat.id}';renderAdd()"><span style="font-size:16px">${cat.e}</span><span>${cat.id}</span></div>`).join('')}</div><div class="card" style="margin-bottom:12px;"><div class="field"><span>📝</span><input type="text" placeholder="${t('notePlaceholder')}" value="${addState.note}" oninput="addState.note=this.value"></div></div><div class="card" style="margin-bottom:12px;"><div class="field"><span class="field-label">📅 ${t('date')}</span><input type="date" value="${addState.date}" onchange="addState.date=this.value" style="border:none;font-size:13px;font-weight:700;color:var(--text);background:none;margin-left:auto;"></div></div><div class="card" style="margin-bottom:20px;"><div class="field"><span class="field-label">💼 ${t('account')}</span><select onchange="addState.accountId=this.value" style="border:none;font-size:13px;font-weight:700;color:var(--text);background:none;margin-left:auto;max-width:70%;">${accountOptions(addState.accountId)}</select></div></div><button class="save-btn" onclick="saveRecord()">${t('save')}</button></div>`;
+}
+function setAddType(type){ addState.type=type; addState.category=(cats[type]&&cats[type][0])?cats[type][0].id:'other'; renderAdd(); }
+
+// ========== OCR 处理（智能识别票据/流水）==========
+async function handleOCR(e){
+  const file=e.target.files[0]; if(!file)return; const reader=new FileReader();
+  reader.onload=async function(ev){
+    addState.photo=ev.target.result; addState.scanning=true; addState.scanPct=0; renderAdd();
+    requestAnimationFrame(() => renderAdd());
+    try{
+      const result=await runOCR(addState.photo, pct => { addState.scanPct=pct; if(pct%5===0||pct>=100) renderAdd(); });
+      addState.ocrText=result.rawText||"";
+      addState.scanning=false; renderAdd();
+
+      // 提取金额并判断是否为银行流水
+      const amounts = extractAllAmounts(result.rawText);
+      // 如果金额数量超过5个，或者文本包含"银行"、"转账"等，启用银行流水解析
+      const isBank = result.rawText.includes("银行") || result.rawText.includes("转账") || result.rawText.includes("代发") || amounts.length >= 5;
+      let mergedRecords = [];
+      if (isBank) {
+        const bankRecords = parseBankStatement(result.rawText);
+        mergedRecords = bankRecords.map(r => ({
+          amount: r.amount,
+          type: r.type,
+          date: r.date || addState.date,
+          category: r.type === 'income' ? 'salary' : 'other',
+          raw: r.raw
+        }));
+      } else {
+        // 普通票据：使用原始金额列表
+        mergedRecords = amounts.map(a => ({
+          amount: a,
+          type: addState.type,
+          date: addState.date,
+          category: guessCategory(result.rawText)
+        }));
+      }
+
+      if (mergedRecords.length > 0) {
+        // 弹出批量确认窗口
+        showOCRConfirm(mergedRecords, result.rawText, addState.photo);
+      } else {
+        // 未识别到金额
+        let pickerHTML=`<div class="modal-handle"></div><div style="font-size:16px;font-weight:800;margin-bottom:14px;">${t('ocrNoAmount')}</div><div style="font-size:13px;color:var(--sub);margin-bottom:14px;">${t('ocrRaw')}<br><span style="font-size:11px;color:var(--muted);">${(result.rawText||t('noOcr')).slice(0,200)}</span></div><button onclick="addState.amount='';closeModal();document.getElementById('amountInput')?.focus();renderAdd();" style="width:100%;padding:12px;background:var(--pri);color:#fff;border:none;border-radius:var(--r);font-weight:700;font-size:15px;">${t('manualAmount')}</button>`;
+        const content=document.createElement("div"); content.innerHTML=pickerHTML; showModal(content);
+      }
+    }catch(err){
+      addState.scanning=false; renderAdd(); toast(t('ocrFailed')+(err.message||err),true);
+    }
+  };
+  reader.readAsDataURL(file); e.target.value='';
+}
+
+function guessCategory(text) {
+  const ck={
+    food:["餐","饮","食","饭","外卖","咖啡","奶茶","food","cafe","restaurant","supermarket","t&t","大统华","超市"],
+    transit:["地铁","公交","出租","滴滴","taxi","transit","parking","airways","eva","机票"],
+    shop:["购物","淘宝","京东","shop","store","costco","walmart"],
+    home:["房租","水电","rent","utility"],
+    fun:["电影","游戏","健身","movie","game","gym"],
+    health:["医","药","hospital","pharmacy"],
+    edu:["书","学费","school","tuition"],
+  };
+  for(const [cat, keys] of Object.entries(ck)){
+    if(keys.some(k=>text.toLowerCase().includes(k.toLowerCase()))) return cat;
+  }
+  return "other";
+}
+
+// ========== OCR 确认弹窗 ==========
+function showOCRConfirm(recordsData, rawText, photo) {
+  const catOptions = Object.entries(cats[addState.type] || cats.expense).map(([id, cat]) =>
+    `<option value="${id}">${cat.e} ${cat.id}</option>`
+  ).join('');
+
+  let listHtml = '';
+  recordsData.forEach((rec, i) => {
+    const amt = rec.amount;
+    const cat = rec.category || 'other';
+    const date = rec.date || addState.date;
+    listHtml += `
+      <div data-ocr-row data-amount="${amt}" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:12px;background:#F8F9FF;border-radius:var(--r-sm);">
+        <span style="font-family:Nunito;font-weight:900;font-size:18px;min-width:80px;">${fmt(amt)}</span>
+        <div style="flex:1;">
+          <select class="ocr-confirm-cat" data-index="${i}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-size:12px;margin-bottom:4px;">
+            ${catOptions.replace(`value="${cat}"`, `value="${cat}" selected`)}
+          </select>
+          <input type="date" class="ocr-confirm-date" data-index="${i}" value="${date}" style="width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+        </div>
+      </div>`;
+  });
+
+  const content = document.createElement('div');
+  content.innerHTML = `
+    <div class="modal-handle"></div>
+    <div style="font-size:16px;font-weight:800;margin-bottom:14px;">${t('ocrFound',{count:recordsData.length})}</div>
+    <div style="max-height:55vh;overflow-y:auto;margin-bottom:14px;">
+      ${listHtml}
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button onclick="saveOCRConfirm('${photo || ''}')" style="flex:1;padding:16px;background:linear-gradient(135deg,var(--pri),#A855F7);color:#fff;border:none;border-radius:var(--r);font-weight:800;font-family:Nunito;">${t('saveAll')}</button>
+      <button onclick="closeModal();addState.amount='';renderAdd();" style="flex:1;padding:16px;background:none;border:1px solid var(--border);border-radius:var(--r);color:var(--sub);font-weight:600;">${t('cancel')}</button>
+    </div>
+  `;
+  showModal(content);
+}
+
+function saveOCRConfirm(photo) {
+  const rows = document.querySelectorAll('.ocr-confirm-cat');
+  if (rows.length === 0) return;
+  rows.forEach((row, i) => {
+    const cat = row.value;
+    const dateEl = document.querySelector(`.ocr-confirm-date[data-index="${i}"]`);
+    const date = dateEl ? dateEl.value : addState.date;
+    const amt = parseFloat(row.closest('[data-ocr-row]')?.dataset.amount||'');
+    if (amt > 0) {
+      records.unshift({
+        id: uid(),
+        type: addState.type,
+        amount: amt,
+        category: cat,
+        note: addState.note.trim(),
+        date: new Date(date).toISOString(),
+        accountId: validAccountId(addState.accountId),
+        photo: photo,
+      });
+    }
+  });
+  addState.amount = ""; addState.note = ""; addState.photo = null;
+  addState.date = new Date().toISOString().slice(0,10);
+  save();
+  closeModal();
+  toast(t('savedCount',{count:rows.length}));
+  renderHome();
+}
+
+function saveRecord(){
+  const raw=addState.amount.trim(); if(!raw){toast(t('needAmount'),true);return;}
+  const parts=raw.split(/[\s,，、\n]+/).filter(Boolean);
+  const amounts=[]; for(const p of parts){ const amt=parseFloat(p); if(amt>0&&amt<999999)amounts.push(amt); else{toast(t('invalidAmount',{value:p}),true);return;} }
+  if(amounts.length===0){toast(t('needValidAmount'),true);return;}
+  amounts.forEach(amt=>{ records.unshift({id:uid(),type:addState.type,amount:amt,category:addState.category,note:addState.note.trim(),date:new Date(addState.date).toISOString(),accountId:validAccountId(addState.accountId),photo:addState.photo}); });
+  addState.amount="";addState.note="";addState.photo=null;addState.date=new Date().toISOString().slice(0,10);save();toast(t('savedCount',{count:amounts.length}));switchTab("home");
+}
+
+// ========== 详情 & 删除 ==========
+function showDetail(id){
+  const r=records.find(r=>r.id===id);if(!r)return; const cat=getCat(r.type,r.category);
+  const content=document.createElement("div");
+  content.innerHTML=`<div class="modal-handle"></div>${r.photo?`<div class="ocr-photo-wrap" onclick="showImageFullscreen('${r.photo}')"><img src="${r.photo}" style="border-radius:var(--r);margin-bottom:16px;max-height:200px;object-fit:cover;"></div>`:''}<div style="text-align:center;margin-bottom:20px;"><div style="font-size:38px;font-weight:900;font-family:Nunito;color:${r.type==='income'?'var(--green)':'var(--red)'}">${r.type==='income'?'+':'-'}${fmt(r.amount)}</div><div style="margin-top:8px;"><span class="pill" style="background:${cat.c}18;color:${cat.c}">${cat.id}</span></div></div><div style="border-top:1px solid var(--border);padding-top:12px;"><div style="display:flex;gap:12px;padding:8px 0;"><span>📅</span><span>${new Date(r.date).toLocaleString()}</span></div><div style="display:flex;gap:12px;padding:8px 0;align-items:center;"><span>💼</span><select onchange="saveRecordAccount('${r.id}',this.value)" style="flex:1;border:1px solid var(--border);border-radius:8px;padding:8px;background:#fff;color:var(--text);">${accountOptions(r.accountId)}</select></div>${r.note?`<div style="display:flex;gap:12px;padding:8px 0;"><span>📝</span><span>${r.note}</span></div>`:''}</div><button onclick="deleteRecord('${r.id}')" style="width:100%;margin-top:16px;padding:13px;background:var(--red-l);border:1.5px solid var(--red);color:var(--red);border-radius:var(--r);font-weight:700;">${t('deleteRecord')}</button>`;
+  showModal(content);
+}
+function saveRecordAccount(id, accountId){ const r=records.find(r=>r.id===id); if(!r)return; r.accountId=validAccountId(accountId); save(); renderHome(); toast(t('saved')); }
+function deleteRecord(id){ if(confirm(t('deleteRecordConfirm'))){ records=records.filter(r=>r.id!==id);save();closeModal();renderHome();toast(t('deleted')); } }
+
+// ========== 统计 ==========
+function renderStats(){
+  const page=document.getElementById("page-stats"); const month=thisMonth();
+  const inc=month.filter(r=>r.type==="income").reduce((s,r)=>s+r.amount,0);
+  const exp=month.filter(r=>r.type==="expense").reduce((s,r)=>s+r.amount,0);
+  const catMap={}; month.filter(r=>r.type==="expense").forEach(r=>{catMap[r.category]=(catMap[r.category]||0)+r.amount;});
+  const sorted=Object.entries(catMap).sort((a,b)=>b[1]-a[1]); const total=sorted.reduce((s,[,v])=>s+v,0)||1;
+  const days=Array.from({length:7},(_,i)=>{ const d=new Date();d.setDate(d.getDate()-(6-i)); const t=records.filter(r=>{const rd=new Date(r.date);return rd.getDate()===d.getDate()&&rd.getMonth()===d.getMonth()&&r.type==="expense";}).reduce((s,r)=>s+r.amount,0); return{label:`${d.getMonth()+1}/${d.getDate()}`,amount:t}; });
+  const max=Math.max(...days.map(d=>d.amount),1);
+  page.innerHTML=`<div class="hero"><div class="hero-label">${t('navStats')}</div><div style="display:flex;gap:12px;margin-top:20px;"><div class="hero-card"><div class="hero-card-label">↑ ${t('income')}</div><div class="hero-card-amount">${fmt(inc)}</div></div><div class="hero-card"><div class="hero-card-label">↓ ${t('expense')}</div><div class="hero-card-amount">${fmt(exp)}</div></div></div></div><div style="padding:16px;"><div class="card" style="padding:14px 16px;margin-bottom:16px;"><div style="font-size:13px;font-weight:800;font-family:Nunito;margin-bottom:14px;">${t('spendingCategory')}</div>${sorted.map(([id,val])=>{const cat=getCat("expense",id);const pct=Math.round(val/total*100);return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span>${cat.e}</span><div style="flex:1;height:8px;background:#F0F4FF;border-radius:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--pri),#A855F7);border-radius:4px;"></div></div><span style="font-size:11px;font-weight:700;">${fmt(val)} (${pct}%)</span></div>`;}).join('')}</div><div class="card" style="padding:14px 16px;"><div style="font-size:13px;font-weight:800;font-family:Nunito;margin-bottom:14px;">${t('sevenDayTrend')}</div><div style="display:flex;align-items:flex-end;gap:6px;height:80px;">${days.map(d=>`<div style="flex:1;text-align:center;"><div style="width:100%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--pri),#A855F7);height:${Math.max(d.amount/max*70,d.amount>0?8:4)}px;"></div><div style="font-size:9px;color:var(--muted);margin-top:4px;">${d.label}</div></div>`).join('')}</div></div></div>`;
+}
+
+// ========== 设置 ==========
+function renderSettings(){
+  const page=document.getElementById("page-settings");
+  const balances=calcBalances();
+  page.innerHTML=`<div class="hero"><div class="hero-label" style="font-size:18px;font-weight:900;font-family:Nunito;color:#fff;">⚙️ ${t('settings')}</div></div><div style="padding:16px;">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="field" onclick="exportData()" style="cursor:pointer;"><span>📤</span><div style="flex:1;font-size:14px;font-weight:600;">${t('exportBackup')}</div><span style="font-size:12px;color:var(--muted);">JSON</span></div>
+      <div class="field" onclick="importData()" style="cursor:pointer;border-bottom:1px solid var(--border);"><span>📥</span><div style="flex:1;font-size:14px;font-weight:600;">${t('importBackup')}</div></div>
+      <div class="field" onclick="exportCSV()" style="cursor:pointer;"><span>📄</span><div style="flex:1;font-size:14px;font-weight:600;">${t('exportCSV')}</div><span style="font-size:12px;color:var(--muted);">CSV</span></div>
+      <div class="field" onclick="importCSV()" style="cursor:pointer;border-bottom:1px solid var(--border);"><span>📑</span><div style="flex:1;font-size:14px;font-weight:600;">${t('importCSV')}</div></div>
+      <div class="field"><span>💱</span><div style="font-size:14px;font-weight:600;">${t('currency')}</div><select class="select-field" onchange="settings.currency=this.value;save();renderSettings();renderHome();">${CURRENCIES.map(x=>`<option value="${x.code}" ${settings.currency===x.code?'selected':''}>${x.flag} ${x.code} ${x.sym}</option>`).join('')}</select></div>
+      <div class="field" style="border-top:1px solid var(--border);"><span>🌐</span><div style="font-size:14px;font-weight:600;">${t('language')}</div><select class="select-field" onchange="settings.language=this.value;save();applyLanguage();renderSettings();renderHome();">${LANGS.map(x=>`<option value="${x.code}" ${lang()===x.code?'selected':''}>${x.label}</option>`).join('')}</select></div>
+    </div>
+    <!-- 卡片管理 -->
+    <div class="card" style="margin-bottom:16px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:800;font-family:Nunito;">💳 ${t('myCards')}</span>
+        <button onclick="showCardEdit(null)" style="padding:6px 12px;background:var(--pri-l);color:var(--pri);border-radius:20px;font-size:12px;font-weight:700;">${t('addCard')}</button>
+      </div>
+      ${cards.length===0?`<div class="field" style="color:var(--muted);">${t('noCards')}</div>`:cards.map(card=>{
+        const typeLabel=card.type==='credit'?t('creditCard'):t('debitCard');
+        const maskNum=card.number?'**** '+card.number.slice(-4):'';
+        return`<div class="field" style="cursor:pointer;" onclick="showCardEdit('${card.id}')"><span style="font-size:20px;">${card.type==='credit'?'💳':'💵'}</span><div style="flex:1;"><div style="font-size:13px;font-weight:700;">${card.name||typeLabel}</div><div style="font-size:11px;color:var(--muted);">${maskNum} ${card.note?'· '+card.note:''}</div></div><div style="text-align:right;"><div style="font-size:13px;font-family:Nunito;font-weight:900;">${fmt(balances[card.id]||0)}</div><span style="color:var(--muted);">›</span></div></div>`;
+      }).join('')}
+    </div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="field" onclick="if(confirm(t('clearConfirm'))){records=[];save();renderHome();renderSettings();toast(t('deleted'));}" style="cursor:pointer;"><span>🗑</span><div style="flex:1;font-size:14px;font-weight:600;color:var(--red);">${t('clearAll')}</div></div>
+    </div>
+    <p style="font-size:11px;color:var(--muted);text-align:center;">${t('localOnly')}</p>
+  </div>`;
+}
+
+// ========== 卡片编辑弹窗 ==========
+function showCardEdit(cardId){
+  const card=cardId?cards.find(c=>c.id===cardId):null; const isNew=!card; const curCard=card||{type:'credit',name:'',number:'',balance:0,note:''};
+  const content=document.createElement("div");
+  content.innerHTML=`<div class="modal-handle"></div><div style="font-size:16px;font-weight:800;margin-bottom:16px;">${isNew?t('cardAdd'):t('cardEdit')}</div>
+    <div class="input-group"><div class="input-label">${t('type')}</div><select id="card-type" style="width:100%;padding:12px;border:1.5px solid var(--border);border-radius:var(--r-sm);"><option value="credit" ${curCard.type==='credit'?'selected':''}>💳 ${t('creditCard')}</option><option value="debit" ${curCard.type==='debit'?'selected':''}>💵 ${t('debitCard')}</option></select></div>
+    <div class="input-group"><div class="input-label">${t('cardName')}</div><input class="input-field" id="card-name" value="${curCard.name||''}" placeholder="${t('cardNamePh')}"></div>
+    <div class="input-group"><div class="input-label">${t('cardNumber')}</div><input class="input-field" id="card-number" value="${curCard.number||''}" placeholder="${t('cardNumberPh')}" inputmode="numeric"></div>
+    <div class="input-group"><div class="input-label">${t('cardBalance')}</div><input class="input-field" id="card-balance" type="number" value="${parseFloat(curCard.balance)||0}" placeholder="${t('cardBalancePh')}" inputmode="decimal"></div>
+    <div class="input-group"><div class="input-label">${t('remark')}</div><input class="input-field" id="card-note" value="${curCard.note||''}" placeholder="${t('remarkPh')}"></div>
+    <button class="save-btn" onclick="saveCard('${cardId||''}')">${t('save')}</button>
+    ${!isNew?`<button onclick="deleteCard('${cardId}')" style="width:100%;margin-top:10px;padding:13px;background:var(--red-l);border:1.5px solid var(--red);color:var(--red);border-radius:var(--r);font-weight:700;">${t('deleteCard')}</button>`:''}`;
+  showModal(content);
+}
+function saveCard(oldId){
+  const type=document.getElementById('card-type').value; const name=document.getElementById('card-name').value.trim(); const number=document.getElementById('card-number').value.trim(); const balance=parseFloat(document.getElementById('card-balance').value)||0; const note=document.getElementById('card-note').value.trim();
+  if(!name&&!number){toast(t('needCardInfo'),true);return;}
+  if(oldId){ const idx=cards.findIndex(c=>c.id===oldId); if(idx>=0)cards[idx]={...cards[idx],type,name,number,balance,note}; }
+  else cards.push({id:uid(),type,name,number,balance,note});
+  save(); closeModal(); renderSettings(); toast(t('savedCard'));
+}
+function deleteCard(cardId){ if(confirm(t('deleteCardConfirm'))){ cards=cards.filter(c=>c.id!==cardId);save();closeModal();renderSettings();toast(t('deletedCard')); } }
+
+// ========== 图片放大 ==========
+function showImageFullscreen(src){
+  const overlay=document.createElement('div');
+  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:300;display:flex;align-items:center;justify-content:center;';
+  overlay.onclick=()=>overlay.remove();
+  const img=document.createElement('img'); img.src=src; img.style.cssText='max-width:95vw;max-height:95vh;object-fit:contain;border-radius:8px;';
+  overlay.appendChild(img);
+  document.body.appendChild(overlay);
+}
+
+// ========== 模态与Toast ==========
+function showModal(content){ const root=document.getElementById("modal-root"); root.innerHTML=`<div class="modal-overlay" onclick="closeModal()"><div class="modal-sheet" onclick="event.stopPropagation()">${content.innerHTML}</div></div>`; }
+function closeModal(){ document.getElementById("modal-root").innerHTML=""; }
+function toast(msg,err=false){ const root=document.getElementById("toast-root"); const t=document.createElement("div"); t.className="toast"; t.style.background=err?'var(--red)':'var(--pri)'; t.textContent=msg; root.appendChild(t); setTimeout(()=>t.remove(),2500); }
+
+// ========== PWA ==========
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./snapledger-sw.js").catch(()=>{}));
+}
+
+// ========== 启动 ==========
+load(); applyLanguage(); renderHome();
+</script>
+</body>
+</html>

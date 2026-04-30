@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="SnapLedger">
+  <rect width="192" height="192" rx="42" fill="#6C5CE7"/>
+  <circle cx="146" cy="44" r="34" fill="#A855F7"/>
+  <rect x="42" y="44" width="108" height="104" rx="22" fill="#FFFFFF"/>
+  <path d="M66 77h60M66 99h44M66 121h58" stroke="#6C5CE7" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="126" cy="123" r="18" fill="#00C896"/>
+</svg>
